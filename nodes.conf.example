@@ -1,0 +1,12 @@
+# Arbetsnoder i labbet. Kopiera till nodes.conf och fyll i dina egna värden:
+#   cp nodes.conf.example nodes.conf
+# En rad per nod. Ändra här, inte i skripten. nodes.conf hålls utanför git.
+#
+# namn     ssh-alias  tailscale-ip     nät   podman                  seed
+# nät:  host = Linux där Podman ser tailscale0 direkt (hostNetwork)
+#       vm   = Podman i en VM (macOS/Windows), portar mappas (hostPort)
+# seed: ja på 1–2 noder. De andra hittar klustret via dem.
+hp15       hp15-ts    100.x.y.1        host  podman                  ja
+asus       asus-ts    100.x.y.2        host  podman                  ja
+mbp2017    mb17-ts    100.x.y.3        vm    /opt/podman/bin/podman  nej
+mx13       mx13-ts    100.x.y.4        host  podman                  nej

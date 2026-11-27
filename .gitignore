@@ -1,0 +1,8 @@
+# Your own nodes and generated files (they contain your IPs)
+nodes.conf
+kube/*.yaml
+monitoring/prometheus.yml
+# Run output and downloaded jar
+data/
+image/*.jar
+.DS_Store

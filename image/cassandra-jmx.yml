@@ -1,0 +1,22 @@
+# JMX Exporter rules. JVM heap and GC metrics come for free from the agent:
+#   jvm_memory_used_bytes{area="heap"}, jvm_memory_max_bytes,
+#   jvm_memory_pool_used_bytes{pool="G1 Old Gen"},
+#   jvm_gc_collection_seconds_sum / _count{gc="G1 Young Generation"}
+# Below we add only a few Cassandra beans, to keep the scrape small.
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+includeObjectNames:
+  - "org.apache.cassandra.metrics:type=ClientRequest,scope=Write,name=Latency"
+  - "org.apache.cassandra.metrics:type=ClientRequest,scope=Read,name=Latency"
+  - "org.apache.cassandra.metrics:type=Compaction,name=PendingTasks"
+  - "org.apache.cassandra.metrics:type=Storage,name=Load"
+rules:
+  # Latency in microseconds. Example: cassandra_clientrequest_latency_99thpercentile{scope="Write"}
+  - pattern: 'org.apache.cassandra.metrics<type=ClientRequest, scope=(\w+), name=Latency><>(Count|Mean|99thPercentile|OneMinuteRate)'
+    name: cassandra_clientrequest_latency_$2
+    labels:
+      scope: "$1"
+  - pattern: 'org.apache.cassandra.metrics<type=Compaction, name=PendingTasks><>Value'
+    name: cassandra_compaction_pendingtasks
+  - pattern: 'org.apache.cassandra.metrics<type=Storage, name=Load><>Count'
+    name: cassandra_storage_load_bytes

@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: javalab
+    folder: javalab
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
