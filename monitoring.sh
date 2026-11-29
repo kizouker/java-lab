@@ -20,6 +20,10 @@ write_prometheus_config() {
       echo "      - targets: ['$ip:$JMX_PORT']"
       echo "        labels: {node: $name}"
     done
+    echo "  # Agent fleet: localhost_for_agents scripts/agents/exporter (NATS -> metrics on the M4 host)."
+    echo "  - job_name: agents"
+    echo "    static_configs:"
+    echo "      - targets: ['host.containers.internal:${AGENT_EXPORTER_PORT:-9466}']"
   } > "$M/prometheus.yml"
   cat "$M/prometheus.yml"
 }
@@ -62,4 +66,5 @@ sleep 8
 curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=up' | tr '{' '\n' | grep -o '"node":"[^"]*".*"value":\[[^]]*\]' || varn "Prometheus svarar inte ännu"
 
 ok "Grafana: http://127.0.0.1:3000/d/javalab-jvm"
+ok "Agents:  http://127.0.0.1:3000/d/agents (needs scripts/agents/exporter/agent_exporter.sh start in localhost_for_agents)"
 ok "Prometheus: http://127.0.0.1:9090/targets"
