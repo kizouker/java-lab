@@ -1,0 +1,43 @@
+#cloud-config
+# Viggen server (${color} pool): Java 21 + /opt/viggen/viggen.jar as a systemd service.
+package_update: true
+packages:
+  - openjdk-21-jre-headless
+  - curl
+
+write_files:
+  - path: /etc/viggen/viggen.env
+    permissions: "0644"
+    content: |
+      VIGGEN_COLOR=${color}
+      SERVER_PORT=${port}
+      SERVER_SHUTDOWN=graceful
+%{ for k, v in env ~}
+      ${k}=${v}
+%{ endfor ~}
+  - path: /etc/systemd/system/viggen.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Viggen Spring Boot (${color})
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      User=viggen
+      EnvironmentFile=/etc/viggen/viggen.env
+      ExecStart=/usr/bin/java ${java_opts} -jar /opt/viggen/viggen.jar
+      Restart=on-failure
+      RestartSec=5
+      TimeoutStopSec=40
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - useradd --system --no-create-home --shell /usr/sbin/nologin viggen || true
+  - mkdir -p /opt/viggen
+  - curl -fsSL --retry 5 -o /opt/viggen/viggen.jar "${jar_url}"
+  - chown -R viggen:viggen /opt/viggen
+  - systemctl daemon-reload
+  - systemctl enable --now viggen.service
