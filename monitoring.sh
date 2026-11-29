@@ -1,7 +1,8 @@
 #!/bin/bash
 # Step 5: Prometheus + Grafana in one Podman pod on the M4.
 # Prometheus scrapes every node's JMX Exporter on <tailscale-ip>:9404.
-# Runs on: M4.  Usage: ./monitoring.sh [start|stop|reload]
+# Runs on: M4.  Usage: ./monitoring.sh [start|stop|reload|config]
+# Apple container instead of Podman: ./monitoring_container.sh (uses `config` from here).
 set -u
 . "$(dirname "$0")/lib.sh"
 POD=javalab-monitor
@@ -23,12 +24,14 @@ write_prometheus_config() {
     echo "  # Agent fleet: localhost_for_agents scripts/agents/exporter (NATS -> metrics on the M4 host)."
     echo "  - job_name: agents"
     echo "    static_configs:"
-    echo "      - targets: ['host.containers.internal:${AGENT_EXPORTER_PORT:-9466}']"
+    echo "      - targets: ['${AGENT_TARGET:-host.containers.internal:9466}']"
   } > "$M/prometheus.yml"
   cat "$M/prometheus.yml"
 }
 
 case "${1:-start}" in
+  config)
+    write_prometheus_config; exit 0 ;;
   stop)
     steg "Jag stoppar och tar bort övervakningspodden; mätdata i volymen javalab-prom sparas."
     podman pod rm -f "$POD"; exit 0 ;;
