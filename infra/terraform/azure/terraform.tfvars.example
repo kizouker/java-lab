@@ -1,6 +1,6 @@
 # Copy to terraform.tfvars (git ignores it) and fill in.
 # Do NOT put sql_admin_password here. Give it at the prompt or with:
-#   export TF_VAR_sql_admin_password=...   (in your shell only)
+#   read -rs TF_VAR_sql_admin_password && export TF_VAR_sql_admin_password
 
 viggen_count = 2            # 2, 4 or 8
 active_color = "blue"       # blue or green
