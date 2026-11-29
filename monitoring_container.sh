@@ -17,7 +17,14 @@ export AGENT_TARGET="${AGENT_TARGET:-$GATEWAY:9466}"
 
 command -v container >/dev/null || fel "Apple container CLI saknas (brew install container)"
 state() { container ls -a 2>/dev/null | awk -v n="$1" '$1 == n {print $5}'; }
-ip_of() { container inspect "$1" 2>/dev/null | grep -o '"address" *: *"[0-9.]*' | grep -o '[0-9.]*$' | head -1; }
+# IP of a container: from `container inspect` (key name differs between versions: address, ipv4Address, …),
+# else from the `container ls` row (the NATS log of 2026-11-28 shows an IP column there).
+ip_of() {
+  local ip
+  ip="$(container inspect "$1" 2>/dev/null | grep -oiE '"[a-z0-9]*address" *: *"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | head -1)"
+  [ -n "$ip" ] || ip="$(container ls 2>/dev/null | awk -v n="$1" '$1 == n' | grep -oE '([0-9]+\.){3}[0-9]+' | head -1)"
+  printf '%s' "$ip"
+}
 
 case "${1:-start}" in
   stop)
@@ -48,8 +55,13 @@ container rm -f "$PROM" >/dev/null 2>&1
 container run -d --name "$PROM" --memory 512M --cpus 1 -p 127.0.0.1:9090:9090 \
   -v "$M":/etc/javalab docker.io/prom/prometheus:v2.55.1 \
   --config.file=/etc/javalab/prometheus.yml --storage.tsdb.path=/prometheus >/dev/null || fel "Prometheus startar inte"
-sleep 3
-PROM_IP="$(ip_of $PROM)"; [ -n "$PROM_IP" ] || fel "hittar inte Prometheus IP (container inspect $PROM)"
+PROM_IP=""
+for i in 1 2 3 4 5 6 7 8 9 10; do PROM_IP="$(ip_of $PROM)"; [ -n "$PROM_IP" ] && break; sleep 2; done
+if [ -z "$PROM_IP" ]; then
+  varn "hittar inte Prometheus IP; så här ser container ls och inspect ut:"
+  container ls -a; container inspect "$PROM" | head -60
+  fel "ingen IP för $PROM"
+fi
 ok "Prometheus på $PROM_IP"
 
 steg "Grafana får en datakälla som pekar på Prometheus IP (genererad i data/, inte i git)."
