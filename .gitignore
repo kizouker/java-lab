@@ -6,13 +6,3 @@ monitoring/prometheus.yml
 data/
 image/*.jar
 .DS_Store
-# Terraform (infra/): state, plugins and real variable files stay local
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-!*.tfvars.example
-*.tfplan
-# Lock file is made by your first `terraform init` (the one made in the
-# cloud session came from a linux-only mirror and lacks macOS hashes)
-.terraform.lock.hcl
